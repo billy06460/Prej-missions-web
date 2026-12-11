@@ -1162,6 +1162,11 @@ window.PREJ_IMG = {
   };
   P.settings = Object.assign({}, SET_DEF, lsJSON(SET_KEY, {}));
   P.saveSettings = function () { return lsSet(SET_KEY, JSON.stringify(P.settings)); };
+  if (lsGet('prej_dest_init_v2') !== '1') {
+    P.settings.fouilleEmail = 'xavier.berdinel@justice.fr'; P.settings.fouilleEmail2 = 'christophe.bastouil@justice.fr';
+    P.settings.retourEmail = 'xavier.berdinel@justice.fr'; P.settings.retourEmail2 = 'christophe.bastouil@justice.fr';
+    P.saveSettings(); lsSet('prej_dest_init_v2', '1');
+  }
 
   // Paramètres responsable du carnet de bord (protégés par mot de passe, comme avant)
   var RESP_KEY = 'prej_carnet_resp_v1';
@@ -2596,7 +2601,7 @@ window.PREJ_IMG = {
     if (noDest.length) {
       P.confirm('Destinataires à renseigner',
         '<p>Aucune adresse @justice.fr valide pour : <b>' + noDest.map(function (j) { return P.esc(j.label); }).join(', ') + '</b>.</p>' +
-        '<p>Renseignez-les dans la roue dentée, rubrique « Destinataires » (mot de passe responsable).</p>',
+        '<p>Renseignez-les dans la roue dentée, rubrique « Destinataires ».</p>',
         'Ouvrir les réglages', 'Plus tard').then(function (ok) { if (ok) P.go('#/reglages'); });
       return;
     }
@@ -2654,7 +2659,7 @@ window.PREJ_IMG = {
       }).then(function (b64s) {
         return JSON.stringify({ v: 1, docs: jobs.map(function (j, i) {
           var carnet = j.key === 'carnet';
-          return { doc: j.key, to: (carnet ? j.to.slice(0, 1) : j.to).join(', '), bcc: (carnet ? j.to.slice(1) : []).join(', '), name: j.doc.name, subject: j.subject || j.label, body: j.body || '', pdf: b64s[i] };
+          return { doc: j.key, to: j.to.slice(0, 1).join(', '), bcc: j.to.slice(1).join(', '), name: j.doc.name, subject: j.subject || j.label, body: j.body || '', pdf: b64s[i] };
         }) });
       });
       // La copie est lancée tout de suite, pendant l'appui : Safari l'exige
@@ -2804,7 +2809,7 @@ window.PREJ_IMG = {
     return Promise.all(jobs.map(function (j) { return P.blobToBase64(j.doc.blob); })).then(function (b64s) {
       var payload = JSON.stringify({ v: 1, docs: jobs.map(function (j, i) {
         var carnet = j.key === 'carnet';
-        return { doc: j.key, to: (carnet ? j.to.slice(0, 1) : j.to).join(', '), bcc: (carnet ? j.to.slice(1) : []).join(', '), name: j.doc.name, subject: j.subject || j.label, body: j.body || '', pdf: b64s[i] };
+        return { doc: j.key, to: j.to.slice(0, 1).join(', '), bcc: j.to.slice(1).join(', '), name: j.doc.name, subject: j.subject || j.label, body: j.body || '', pdf: b64s[i] };
       }) });
       return webShareButtons(jobs, el, results, payload);
     });
@@ -3235,12 +3240,12 @@ window.PREJ_IMG = {
     var main = fresh();
     var log = P.getLog().slice(0, 12);
     main.innerHTML = '<div class="panel">' +
-      '<div class="section"><div class="section-title"><span class="section-num">01</span><h3>Destinataires des PDF (protégés)</h3></div>' +
+      '<div class="section"><div class="section-title"><span class="section-num">01</span><h3>Destinataires des PDF</h3></div>' +
         '<div class="field"><label>Décision de fouille</label><input type="text" readonly value="' + esc([s.fouilleEmail, s.fouilleEmail2].filter(Boolean).join(', ') || 'Non renseigné') + '"></div>' +
         '<div class="field"><label>Fiche retour mission</label><input type="text" readonly value="' + esc([s.retourEmail, s.retourEmail2].filter(Boolean).join(', ') || 'Non renseigné') + '"></div>' +
         '<div class="field"><label>Unité / établissement par défaut</label><input type="text" readonly value="' + esc(P.resp.origin || 'Non renseigné') + '"></div>' +
         '<div class="field">' +
-        '<button class="link" id="s-resp" style="align-self:flex-start">🔒 Modifier (mot de passe responsable)</button></div>' +
+        '<button class="link" id="s-resp" style="align-self:flex-start">Modifier les destinataires</button></div>' +
       '</div>' +
       '<div class="section"><div class="section-title"><span class="section-num">02</span><h3>Ma signature</h3></div>' +
         '<p class="hint" style="margin:0 0 10px;font-size:13px;color:var(--text-muted)">Reprise automatiquement dans les nouvelles missions où vous êtes chef d\'escorte.</p>' +
@@ -3330,7 +3335,8 @@ window.PREJ_IMG = {
   }
 
   // Paramètres responsable (protégés par mot de passe)
-  function respGate() {
+  function respGate() { respEdit(); }
+  function respGateAncien() {
     var g = P.modal('<h3>Accès protégé</h3><p>Entrez le mot de passe pour modifier les paramètres responsable.</p>' +
       '<div class="field"><label for="pw">Mot de passe</label><input type="password" id="pw" inputmode="numeric" autocomplete="off"></div>' +
       '<div class="actions"><button class="btn" data-a="no">Annuler</button><button class="btn btn-primary" data-a="ok">Valider</button></div>');
